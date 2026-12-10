@@ -253,3 +253,186 @@ h2 {
 }
 .status-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .legend-item { background: #eef2f7; border-radius: 999px; padding: 2px 10px; }
+
+/* =====================================================
+   质控偏离处置台 / 案件办理台（QC-1 缺基准闭环）
+   ===================================================== */
+.qc-queue {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 14px 0;
+}
+.qc-queue-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.qc-queue-head h3 { margin: 0 0 4px; font-size: 18px; color: #163e32; }
+.qc-queue-head p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; max-width: 720px; }
+.qc-queue-empty { margin-top: 12px; padding: 14px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); font-size: 13px; background: #fafcfb; }
+.qc-queue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+.qc-queue-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fbfdfc; display: flex; flex-direction: column; gap: 8px; }
+.qc-queue-card.phase-missing-baseline { border-left: 4px solid #b54708; background: #fffaf3; }
+.qc-queue-card.phase-deviation-open,
+.qc-queue-card.phase-review-pending { border-left: 4px solid #b42318; background: #fff8f7; }
+.qc-queue-card.phase-review-confirmed { border-left: 4px solid #175849; background: #f5faf7; }
+.qc-queue-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.qc-queue-no { font: 600 16px/1.3 "IBM Plex Mono", monospace; color: #163e32; }
+.qc-queue-line { margin: 0; font-size: 12.5px; line-height: 1.6; color: #334b41; }
+.qc-queue-warn { color: #b54708; }
+.qc-queue-matter { color: #175849; }
+.qc-queue-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.qc-queue-msg { margin: 0; font-size: 12px; line-height: 1.5; }
+.qc-queue-msg.is-ok, .qc-op-message.is-ok { color: #175849; }
+.qc-queue-msg.is-err, .qc-op-message.is-err { color: #b42318; }
+
+.qc-phase-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #e6ede7; color: #344e40; }
+.qc-phase-badge.phase-missing-baseline { background: #fdecd2; color: #b54708; }
+.qc-phase-badge.phase-deviation-open,
+.qc-phase-badge.phase-review-pending { background: #fee4e2; color: #b42318; }
+.qc-phase-badge.phase-review-confirmed,
+.qc-phase-badge.phase-qualified { background: #dcfae6; color: #067647; }
+
+.qc-workspace { display: flex; flex-direction: column; gap: 14px; text-align: left; }
+.qc-ws-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.qc-ws-kicker { margin: 0 0 2px; font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
+.qc-ws-title { margin: 0; font-size: clamp(20px, 4vw, 26px); color: #163e32; letter-spacing: -0.02em; }
+.qc-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; }
+.qc-fact { background: #f3f7f4; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.qc-fact dt { font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+.qc-fact dd { margin: 0; font-size: 14px; font-weight: 700; color: #192e27; word-break: break-all; }
+
+.qc-record-section,
+.qc-basis-section,
+.qc-review-section { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+.qc-section-head { margin-bottom: 10px; }
+.qc-section-head h4 { margin: 6px 0 4px; font-size: 15px; color: #163e32; }
+.qc-section-head p { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.qc-term-button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid #175849; background: #175849; color: #fff;
+  border-radius: 8px; padding: 7px 14px; min-height: 40px;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.qc-term-button::after { content: '▾'; font-size: 11px; opacity: 0.85; }
+.qc-supplement-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+.qc-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.qc-field input { font: inherit; border: 1px solid #9eafa4; border-radius: 6px; padding: 8px; min-height: 40px; width: 100%; }
+.qc-submit { min-height: 40px; align-self: end; }
+
+.qc-missing-note { margin: 0 0 10px; padding: 8px 10px; border-radius: 8px; background: #fffaf3; border: 1px solid #f3d9b6; color: #9a5207; font-size: 12.5px; line-height: 1.6; }
+.qc-muted { color: var(--muted); font-size: 13px; }
+.qc-basis-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.qc-basis-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fbfdfc; }
+.qc-basis-card.verdict-abnormal { border-left: 4px solid #b42318; }
+.qc-basis-card.verdict-undeterminable { border-left: 4px solid #b54708; background: #fffaf3; }
+.qc-basis-card.verdict-pass { border-left: 4px solid #175849; }
+.qc-basis-card.is-checked { outline: 2px solid #1f6feb; outline-offset: -1px; }
+.qc-basis-card.is-latest { box-shadow: 0 0 0 1px #708c70 inset; }
+.qc-basis-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.qc-basis-id { font-size: 11.5px; color: var(--muted); font-family: "IBM Plex Mono", monospace; }
+.qc-basis-readings { font-size: 13.5px; color: #192e27; }
+.qc-basis-verdict { font-size: 12.5px; font-weight: 700; }
+.verdict-abnormal .qc-basis-verdict { color: #b42318; }
+.verdict-undeterminable .qc-basis-verdict { color: #b54708; }
+.verdict-pass .qc-basis-verdict { color: #175849; }
+.qc-basis-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.qc-tag { font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+.qc-tag-latest { background: #dce9cc; color: #163e32; }
+.qc-tag-checked { background: #dbeafe; color: #1d4ed8; }
+.qc-tag-draft { background: #eef2f7; color: var(--muted); }
+.qc-basis-check { min-height: 36px; padding: 5px 12px; font-size: 13px; white-space: nowrap; }
+
+.qc-review-section h4 { margin: 0 0 10px; font-size: 15px; color: #163e32; }
+.qc-review-empty p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.qc-matter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.qc-matter-id { font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 700; color: #163e32; }
+.qc-intake-badge { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #e6ede7; color: #344e40; }
+.qc-intake-badge.intake-missing { background: #fdecd2; color: #b54708; }
+.qc-intake-badge.intake-returned { background: #fef0c7; color: #93600a; }
+.qc-intake-badge.intake-ready { background: #dbeafe; color: #1d4ed8; }
+.qc-intake-badge.intake-done { background: #dcfae6; color: #067647; }
+.qc-reviewer-field { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-left: auto; }
+.qc-reviewer-field input { border: 1px solid #9eafa4; border-radius: 6px; padding: 6px 8px; min-height: 36px; font: inherit; width: 130px; }
+.qc-checked-readout { border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.7; background: #f0f7ff; border: 1px solid #bfdbfe; color: #1e3a5f; margin-bottom: 10px; word-break: break-word; }
+.qc-checked-empty { background: #f8fafc; border-color: var(--border); color: var(--muted); }
+.qc-review-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.qc-review-actions .btn { min-height: 42px; }
+.qc-policy-note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--muted); background: #fafcfb; border-radius: 8px; padding: 8px 10px; }
+.qc-confirmed { border-radius: 8px; background: #f5faf7; border: 1px solid #bfe3d0; padding: 12px; }
+.qc-conclusion { margin: 0 0 8px; font-size: 13.5px; line-height: 1.8; color: #14352a; }
+.qc-signed { margin: 0 0 10px; font-size: 12.5px; color: #175849; font-weight: 600; }
+.qc-log { margin-top: 10px; font-size: 12px; }
+.qc-log summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+.qc-log pre { margin: 8px 0 0; padding: 10px; background: #1e293b; color: #d7e3dc; border-radius: 8px; font-size: 11.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-all; max-height: 220px; overflow: auto; }
+.qc-op-message { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.6; }
+.qc-op-message.is-ok { background: #ecfdf3; border: 1px solid #abefc6; }
+.qc-op-message.is-err { background: #fef3f2; border: 1px solid #fecdca; }
+.qc-retry-btn { min-height: 36px; white-space: nowrap; }
+
+.qc-case-backdrop { z-index: 40; padding: 12px; }
+.qc-case-modal { width: min(720px, 100%); max-height: 92dvh; padding: 18px; position: relative; }
+.qc-modal-close {
+  position: absolute; top: 8px; right: 10px; z-index: 2;
+  width: 34px; height: 34px; border: none; background: transparent;
+  font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 6px;
+}
+.qc-modal-close:hover { background: #eef2f7; color: #1f2937; }
+.qc-case-modal .qc-ws-head { padding-right: 30px; }
+.qc-no-link { font-weight: 700; font-family: "IBM Plex Mono", monospace; text-decoration: underline; text-underline-offset: 3px; }
+.qc-handle-link { font-weight: 700; white-space: nowrap; }
+
+.qc-case-nav { flex-wrap: wrap; }
+
+/* 跨模块数据流面板（补齐原有结构样式） */
+.cross-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 22px 0 40px; }
+.cross-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cross-panel-head h3 { margin: 0; font-size: 17px; color: #163e32; }
+.cross-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.cross-check-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.cross-check-btn { border: 1px solid var(--border); background: #f6f9f7; border-radius: 999px; padding: 7px 14px !important; min-height: 36px !important; font-size: 13px; color: #175849 !important; }
+.cross-check-btn:hover { background: #e6ede7; }
+.cross-result-area { border-top: 1px solid var(--border); padding-top: 14px; }
+.cross-result-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.cross-status-badge { padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.cross-status-badge.ok { background: #dcfae6; color: #067647; }
+.cross-status-badge.failed { background: #fee4e2; color: #b42318; }
+.cross-mark-summary { font-size: 12.5px; color: #175849; }
+.cross-module-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.cross-module-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; background: #fbfdfc; }
+.cross-module-card.has-fail { border-color: #f3b4ad; background: #fff8f7; }
+.cross-module-key { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: var(--muted); }
+.cross-module-stat { font-size: 13px; font-weight: 700; }
+.cross-check-detail-list { display: flex; flex-direction: column; gap: 10px; }
+.cross-check-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: #fff; }
+.cross-check-item.check-fail { border-left: 4px solid #b42318; }
+.cross-check-item.check-undetermined { border-left: 4px solid #b54708; background: #fffaf3; }
+.cross-check-item.check-pass { border-left: 4px solid #175849; }
+.check-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.check-type-badge { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: #e6ede7; color: #344e40; }
+.check-type-badge.超标警告 { background: #fee4e2; color: #b42318; }
+.check-type-badge.关联缺失 { background: #fdecd2; color: #b54708; }
+.check-type-badge.异常触发 { background: #fef0c7; color: #93600a; }
+.check-type-badge.联动通知 { background: #dbeafe; color: #1d4ed8; }
+.check-trigger { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; color: var(--muted); }
+.check-status { margin-left: auto; font-size: 12.5px; font-weight: 700; }
+.check-status.status-fail { color: #b42318; }
+.check-status.status-undetermined { color: #b54708; }
+.check-status.status-pass { color: #067647; }
+.check-summary { margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #192e27; }
+.check-detail { margin: 0 0 4px; font-size: 13px; line-height: 1.7; color: #334b41; }
+.check-meta { margin: 0; font-size: 12px; color: var(--muted); }
+.check-handle-row { margin-top: 8px; }
+.check-handle-btn { min-height: 38px; font-size: 13px; }
+
+@media (max-width: 720px) {
+  .qc-case-modal { padding: 14px; max-height: 94dvh; }
+  .qc-reviewer-field { margin-left: 0; width: 100%; }
+  .qc-reviewer-field input { flex: 1; width: auto; }
+  .qc-supplement-form { grid-template-columns: 1fr 1fr; }
+  .qc-field-actor { grid-column: 1 / -1; }
+  .qc-submit { grid-column: 1 / -1; }
+  .qc-basis-card { align-items: stretch; }
+  .qc-basis-check { width: 100%; }
+  .qc-review-actions .btn { flex: 1 1 100%; }
+  .check-status { margin-left: 0; }
+}
+

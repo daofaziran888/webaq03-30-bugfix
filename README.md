@@ -70,3 +70,23 @@ npm run build
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `lab-analysis-desk:entries` 这一项，或调用 `resetModule(模块)`。
+
+## 质控样缺基准闭环（QC-1）
+
+质控样按 `质控编号` 聚合成案件，同一编号下的多份结果（原始记录、一份或多份已核准补正）都是独立依据：
+
+- 判定口径在 `src/domain/qc-deviation.ts`：标称值为空 / 非数值 / 为 `0` 一律判为
+  **无法判定**（除数为零，不能算偏离率），不再静默跳过而让检查面板误报「全部通过」；
+  有效基准下偏差 `> 10%` 为**偏离异常**（如 实测 112 / 标称 100 → 12.0%；/ 98 → 14.3%）。
+- 案件聚合与办理动作在 `src/domain/qc-case.ts`：`ensureQcReviewMatter`（缺基准先落一份
+  「待补基准」复核待办，刷新不消失）、`supplementQcNominal`（同编号追加已核准更正，
+  内容幂等去重）、`markBasisChecked`（经办人核对某份读数）、`confirmQcReview`
+  （只能签核实际核对过的读数，重复确认幂等）、`returnQcReviewToLatest`（退回待核并改采
+  最近核准值）。qc 页与 review 页共用 `src/components/QcCaseWorkspace.vue` 同一办理台，
+  也可直接访问 `/qc-case/:质控编号`（兼容 `/qc/:质控编号`、`/review/qc/:质控编号`）。
+- 通用动作通道有守卫：`src/domain/review.ts` 的 `guardAction` 拦截 QC 关联事项的通用
+  「提交复核」，缺基准或未核对的事项无法绕过案件流程直接置为已确认。
+- 检查面板中每条质控检查都带「办理」入口；qc / review 工作台顶部有处置队列，
+  表格里点击质控编号也能打开同一案件台。
+- 领域断言见 `src/domain/qc-case.test.ts`（`npm test`）；390×844 生产构建的端到端
+  核验脚本保存在仓库外的 `../verify/e2e_qc.py`（需先 `npm run build` 并起 `vite preview`）。

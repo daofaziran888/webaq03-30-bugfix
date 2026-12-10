@@ -59,6 +59,13 @@ export function runAction(key: string, id: number, action: string): ActionResult
   if (index < 0) {
     return { ok: false, message: `没有找到编号为 ${id} 的${meta.entity}` }
   }
+  const guard = (domainFor(key) as { guardAction?: (row: EntryRow, action: string) => string | null }).guardAction
+  if (guard) {
+    const guardMessage = guard(rows[index], action)
+    if (guardMessage) {
+      return { ok: false, message: guardMessage }
+    }
+  }
   const hold = meta.hold
   if (hold && action === hold.action) {
     const link = rows[index][hold.match_field]

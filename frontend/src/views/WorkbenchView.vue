@@ -37,6 +37,21 @@
       <button class="btn ghost" data-testid="reset" type="button" @click="resetFilters">重置条件</button>
     </form>
 
+    <QcCaseQueue
+      v-if="meta.key === 'qc'"
+      context="qc"
+      :tick="qcTick"
+      @open="openQcCase"
+      @changed="handleQcChanged"
+    />
+    <QcCaseQueue
+      v-if="meta.key === 'review'"
+      context="review"
+      :tick="qcTick"
+      @open="openQcCase"
+      @changed="handleQcChanged"
+    />
+
     <div class="table-scroll"><table class="data-table">
       <thead>
         <tr>
@@ -47,11 +62,31 @@
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
-          <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+          <td v-for="(column, columnIndex) in meta.fields" :key="column">
+            <button
+              v-if="meta.key === 'qc' && columnIndex === 0"
+              class="link qc-no-link"
+              type="button"
+              :data-testid="`qc-row-open-${row.id}`"
+              @click="openQcCase(String(row[column] ?? ''))"
+            >
+              {{ row[column] ?? '—' }}
+            </button>
+            <template v-else>{{ row[column] ?? '—' }}</template>
+          </td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
-              v-for="action in meta.actions"
+              v-if="meta.key === 'review' && isQcLinkedReviewRow(row)"
+              class="link qc-handle-link"
+              type="button"
+              :data-testid="`review-qc-handle-${row.id}`"
+              @click="openReviewQc(row)"
+            >
+              质控办理
+            </button>
+            <button
+              v-for="action in rowActions(row)"
               :key="action"
               class="link"
               type="button"
@@ -84,6 +119,19 @@
           </button>
         </div>
       </form>
+    </div>
+
+    <!-- 质控案件办理弹窗：补登 / 核对 / 复核统一入口，390px 窄屏也在首屏附近 -->
+    <div
+      v-if="qcModalNo"
+      class="modal-backdrop qc-case-backdrop"
+      data-testid="qc-case-modal"
+      @click.self="closeQcCase"
+    >
+      <div class="modal qc-case-modal" role="dialog" aria-modal="true" :aria-label="`质控案件 ${qcModalNo} 办理`" data-testid="qc-case-dialog">
+        <button class="qc-modal-close" type="button" data-testid="qc-case-close" aria-label="关闭质控处置" @click="closeQcCase">×</button>
+        <QcCaseWorkspace :qc-no="qcModalNo" @changed="handleQcChanged" />
+      </div>
     </div>
 
     <footer class="page-foot">
@@ -127,8 +175,8 @@
 
       <div v-if="crossResult" class="cross-result-area">
         <div class="cross-result-head">
-          <span v-if="crossResult.hasFailed" class="cross-status-badge failed">
-            异常：{{ crossResult.checks.filter(c => !c.ok).length }} 项
+          <span v-if="crossFailedCount > 0" class="cross-status-badge failed">
+            需办理：异常 {{ crossAbnormalCount }} 项<template v-if="crossUndeterminedCount > 0"> · 无法判定 {{ crossUndeterminedCount }} 项</template>
           </span>
           <span v-else class="cross-status-badge ok">全部通过</span>
           <span class="cross-mark-summary" v-if="crossMarkResult.marked > 0">
@@ -153,18 +201,28 @@
             v-for="check in crossResult.checks"
             :key="check.id"
             class="cross-check-item"
-            :class="{ 'check-fail': !check.ok, 'check-pass': check.ok }"
+            :class="{ 'check-fail': !check.ok && check.verdict !== 'undeterminable', 'check-undetermined': check.verdict === 'undeterminable', 'check-pass': check.ok }"
           >
             <header class="check-item-head">
               <span class="check-type-badge" :class="check.type">{{ check.type }}</span>
               <span class="check-trigger">{{ check.triggerModule }} → {{ check.targetModule }}</span>
-              <span class="check-status">{{ check.ok ? '通过' : '异常' }}</span>
+              <span class="check-status" :class="checkStatusClass(check)">{{ checkStatusText(check) }}</span>
             </header>
             <p class="check-summary">{{ check.summary }}</p>
             <p class="check-detail" v-if="!check.ok">{{ check.detail }}</p>
             <p class="check-meta" v-if="check.affectedRowIds.length">
               影响 {{ check.affectedRowIds.length }} 条 {{ check.targetModule }} 记录
             </p>
+            <div v-if="check.triggerModule === 'qc' && check.refKey" class="check-handle-row">
+              <button
+                class="btn primary check-handle-btn"
+                type="button"
+                :data-testid="`cross-qc-handle-${check.triggerRowId}`"
+                @click="handleQcCheck(check)"
+              >
+                {{ check.verdict === 'undeterminable' ? '补值并交结果复核（原编号 ' + check.refKey + '）' : '打开质控处置（' + check.refKey + '）' }}
+              </button>
+            </div>
           </article>
         </div>
       </div>
@@ -183,13 +241,20 @@ import {
   runAction as applyAction,
 } from '@/api/local-service'
 import type { EntryRow } from '@/data/types'
+import QcCaseQueue from '@/components/QcCaseQueue.vue'
+import QcCaseWorkspace from '@/components/QcCaseWorkspace.vue'
 import {
   type CrossFlowAction,
+  type CrossFlowCheck,
   type CrossFlowResult,
   applyCrossModuleMark,
   getCrossFlowActions,
   runAllChecks,
 } from '@/domain/cross-module'
+import {
+  ensureQcReviewMatter,
+  isQcLinkedReviewRow,
+} from '@/domain/qc-case'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -201,6 +266,86 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+
+// 质控案件办理弹窗（qc / review 页共用同一办理台）
+const qcModalNo = ref<string | null>(null)
+const qcTick = ref(0)
+
+function openQcCase(qcNo: string) {
+  const code = String(qcNo ?? '').trim()
+  if (!code) {
+    errorMessage.value = '该记录缺少质控编号，无法打开处置'
+    return
+  }
+  errorMessage.value = ''
+  qcModalNo.value = code
+}
+
+function closeQcCase() {
+  qcModalNo.value = null
+}
+
+/** 从结果复核表的原事项入口继续：先幂等受理/采纳该 QC 事项，再打开同一办理台 */
+function openReviewQc(row: EntryRow) {
+  const qcNo = String(row['关联质控编号'] ?? row['分析编号'] ?? '').trim()
+  if (!qcNo) {
+    errorMessage.value = '该复核记录缺少关联质控编号，无法继续办理'
+    return
+  }
+  const result = ensureQcReviewMatter(qcNo)
+  if (!result.ok) {
+    errorMessage.value = result.message
+    return
+  }
+  qcTick.value += 1
+  void reload()
+  openQcCase(qcNo)
+}
+
+async function handleQcChanged() {
+  qcTick.value += 1
+  await reload()
+}
+
+/** 跨模块质控检查项的统一办理入口：缺基准先受理复核，再打开案件台 */
+function handleQcCheck(check: CrossFlowCheck) {
+  const qcNo = String(check.refKey ?? '').trim()
+  if (!qcNo) return
+  if (check.verdict === 'undeterminable' || check.verdict === 'abnormal') {
+    const result = ensureQcReviewMatter(qcNo)
+    if (!result.ok) errorMessage.value = result.message
+  }
+  qcTick.value += 1
+  openQcCase(qcNo)
+}
+
+/** QC 专用复核事项不走通用「提交复核」（守卫也会拦截），改由案件台签核 */
+function rowActions(row: EntryRow): string[] {
+  if (meta.key === 'review' && isQcLinkedReviewRow(row)) {
+    return meta.actions.filter((action) => action !== '提交复核')
+  }
+  return meta.actions
+}
+
+function checkStatusText(check: CrossFlowCheck): string {
+  if (check.verdict === 'undeterminable') return '无法判定'
+  return check.ok ? '通过' : '异常'
+}
+
+function checkStatusClass(check: CrossFlowCheck): string {
+  if (check.verdict === 'undeterminable') return 'status-undetermined'
+  return check.ok ? 'status-pass' : 'status-fail'
+}
+
+const crossAbnormalCount = computed(
+  () => crossResult.value?.checks.filter((c) => !c.ok && c.verdict !== 'undeterminable').length ?? 0,
+)
+const crossUndeterminedCount = computed(
+  () => crossResult.value?.checks.filter((c) => c.verdict === 'undeterminable').length ?? 0,
+)
+const crossFailedCount = computed(
+  () => (crossResult.value ? crossResult.value.checks.filter((c) => !c.ok).length : 0),
+)
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },

@@ -1,0 +1,31 @@
+import json
+from playwright.sync_api import sync_playwright
+KEY="lab-analysis-desk:entries"
+qc=[{"id":i,"status":"已确认","pending":False,"abnormal":False,"质控编号":f"QC-{i:04d}","标称值":"100","实测值":"100","登记编号":f"QC-{i:04d}","负责人":"质控员","生效版本":"v1","附注":"常规"} for i in range(1,310)]
+qc.append({"id":310,"status":"已确认","pending":False,"abnormal":False,"质控编号":"QC-1","标称值":"0","实测值":"112","登记编号":"QC-1","负责人":"质控员","生效版本":"v1","附注":"缺基准"})
+init="if(!localStorage.getItem(%s)){localStorage.setItem(%s,%s);}"%(json.dumps(KEY),json.dumps(KEY),json.dumps(json.dumps({"qc":qc},ensure_ascii=False)))
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path="/usr/bin/chromium",args=["--no-sandbox"])
+    pg=b.new_page(viewport={"width":390,"height":844})
+    errs=[]; pg.on("pageerror",lambda e: errs.append(str(e)))
+    pg.add_init_script(init)
+    pg.goto("http://127.0.0.1:5180/qc",wait_until="networkidle")
+    pg.wait_for_selector("table.data-table tbody tr")
+    pg.locator("[data-testid='cross-action-btn']",has_text="检查质控样偏离").first.click()
+    pg.wait_for_timeout(300)
+    badge=pg.locator(".cross-result-head .cross-status-badge").inner_text()
+    pg.locator("[data-testid='cross-qc-handle-310']").click()
+    pg.wait_for_selector("[data-testid='qc-case-dialog']")
+    y=pg.evaluate("()=>document.querySelector(\"[data-testid='qc-record-term']\").getBoundingClientRect().top")
+    pg.locator("[data-testid='qc-supplement-nominal']").fill("100")
+    pg.locator("[data-testid='qc-supplement-submit']").click()
+    pg.wait_for_selector("[data-testid='qc-basis-311']")
+    pg.locator("[data-testid='qc-basis-check-311']").click()
+    pg.wait_for_function("()=>{const e=document.querySelector(\"[data-testid='qc-checked-nominal']\");return e&&e.textContent.trim()==='100'}")
+    pg.locator("[data-testid='qc-review-confirm']").click()
+    pg.wait_for_selector("[data-testid='qc-confirmed']",timeout=8000)
+    print("DEV badge:",badge.replace("\n"," "))
+    print("DEV termY:",y)
+    print("DEV conclusion:",pg.locator("[data-testid='qc-review-conclusion']").inner_text()[:80])
+    print("DEV pageerrors:",errs)
+    b.close()

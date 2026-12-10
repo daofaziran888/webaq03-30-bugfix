@@ -9,6 +9,7 @@
 
 import { allRows, listRows, saveRows } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
+import { evaluateQcReading, type QcVerdict } from './qc-deviation'
 
 // =====================================================
 // 类型定义
@@ -32,6 +33,10 @@ export interface CrossFlowCheck {
   triggerRowId: number
   /** 受影响的 row id 列表 */
   affectedRowIds: number[]
+  /** 质控读数判定口径：通过 / 偏离异常 / 无法判定（仅质控检查使用） */
+  verdict?: QcVerdict
+  /** 业务编号（如质控编号 QC-1），供办理入口直接定位案件 */
+  refKey?: string
 }
 
 export interface CrossFlowResult {
@@ -153,7 +158,11 @@ export function checkCurveCoefficient(): CrossFlowCheck[] {
 
 /**
  * 3. 质控样实测值偏离标称值触发复核
- * qc 实测值与标称值偏差 > 10% 时触发 review 复核
+ * qc 实测值与标称值偏差 > 10% 时触发 review 复核。
+ *
+ * 关键修正：标称值缺失 / 非数值 / 为 0 时不能静默跳过（旧逻辑会让面板误报
+ * 「全部通过」），而是产出「无法判定」检查项，引导补登有效基准并交结果复核；
+ * 该类记录不按偏离异常进入正常确认流程。
  */
 export function checkQcDeviation(): CrossFlowCheck[] {
   const checks: CrossFlowCheck[] = []
@@ -161,28 +170,46 @@ export function checkQcDeviation(): CrossFlowCheck[] {
   const reviews = listRows('review')
 
   for (const q of qcs) {
-    const nominal = parseNum(String(q['标称值'] ?? ''))
-    const measured = parseNum(String(q['实测值'] ?? ''))
-    if (isNaN(nominal) || isNaN(measured) || nominal === 0) continue
+    const qcNo = String(q['质控编号'] ?? '').trim()
+    const evaluation = evaluateQcReading(q['标称值'], q['实测值'])
 
-    const deviation = Math.abs(measured - nominal) / nominal
-    if (deviation <= 0.1) continue
+    if (evaluation.verdict === 'undeterminable') {
+      checks.push({
+        id: `qc-undeterminable-${q.id}`,
+        triggerModule: 'qc',
+        targetModule: 'review',
+        type: '关联缺失',
+        summary: `质控样 ${qcNo || `#${q.id}`} 缺少有效标称基准，无法判定偏离`,
+        detail: `质控样 ${qcNo || `#${q.id}`}（实测值 ${String(q['实测值'] ?? '—') || '—'}）：${evaluation.reason}。请先补登有效标称值，再交结果复核办理；在取得有效基准前不能按正常偏离确认。`,
+        ok: false,
+        triggerRowId: Number(q.id),
+        affectedRowIds: [],
+        verdict: 'undeterminable',
+        refKey: qcNo,
+      })
+      continue
+    }
 
+    if (evaluation.verdict === 'pass' || evaluation.deviation === null) continue
+
+    const deviation = evaluation.deviation
     const reviewQcIds = new Set(reviews.map((r) => String(r['分析编号'] ?? '')))
-    const needReview = !reviewQcIds.has(String(q['质控编号'] ?? ''))
+    const needReview = !reviewQcIds.has(qcNo)
 
     checks.push({
       id: `qc-deviation-${q.id}`,
       triggerModule: 'qc',
       targetModule: 'review',
       type: '超标警告',
-      summary: `质控样 ${q['质控编号']} 实测值偏离标称值 ${(deviation * 100).toFixed(1)}%`,
+      summary: `质控样 ${qcNo} 实测值偏离标称值 ${evaluation.deviationPctText}%`,
       detail: needReview
-        ? `质控样 ${q['质控编号']} 实测值与标称值偏差 ${(deviation * 100).toFixed(1)}% 超过 10%，需启动复核流程。`
-        : `质控样 ${q['质控编号']} 实测值与标称值偏差 ${(deviation * 100).toFixed(1)}% 超过 10%，已有复核记录但建议二次确认。`,
+        ? `质控样 ${qcNo} 实测值与标称值偏差 ${evaluation.deviationPctText}% 超过 10%，需启动复核流程。`
+        : `质控样 ${qcNo} 实测值与标称值偏差 ${evaluation.deviationPctText}% 超过 10%，已有复核记录但建议二次确认。`,
       ok: false,
       triggerRowId: Number(q.id),
-      affectedRowIds: needReview ? [] : reviews.filter((r) => String(r['分析编号'] ?? '') === String(q['质控编号'] ?? '')).map((r) => Number(r.id)),
+      affectedRowIds: needReview ? [] : reviews.filter((r) => String(r['分析编号'] ?? '') === qcNo).map((r) => Number(r.id)),
+      verdict: 'abnormal',
+      refKey: qcNo,
     })
   }
   return checks
